@@ -1,0 +1,39 @@
+{#
+/**
+ * @file
+ * Order receipt with the customer's part number under each line.
+ *
+ * Extends Commerce's receipt and replaces only its order_items block, so
+ * everything else stays Commerce's. Suggested only while the active theme
+ * does not override commerce-order-receipt.html.twig; such themes print
+ * customer_part_numbers[order_item.id] themselves.
+ *
+ * Available variables, in addition to Commerce's:
+ * - customer_part_numbers: Part numbers keyed by order item ID, as frozen
+ *   when the order was placed.
+ * - customer_part_number_label: The configured label, e.g. "Your part number".
+ *
+ * @see \Drupal\commerce_customer_part_number\Hook\ThemeHooks::preprocessOrderReceipt()
+ */
+#}
+{% extends '@commerce_order/commerce-order-receipt.html.twig' %}
+{% block order_items %}
+<table style="padding-top: 15px; padding-bottom:15px; width: 100%">
+  <tbody style="text-align: left;">
+  {% for order_item in order_entity.getItems %}
+  <tr>
+    <td>
+      {{ order_item.getQuantity|number_format }} x
+    </td>
+    <td>
+      <span>{{ order_item.label }}</span>
+      <span style="float: right;">{{ order_item.getTotalPrice|commerce_price_format }}</span>
+      {% if customer_part_numbers[order_item.id] is defined %}
+        <div style="font-size: 13px; color: #555555;">{{ '@label:'|t({'@label': customer_part_number_label}) }} <span dir="auto">{{ customer_part_numbers[order_item.id] }}</span></div>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

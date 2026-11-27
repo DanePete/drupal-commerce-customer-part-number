@@ -1,0 +1,13 @@
+entity.commerce_customer_part_number.collection:
+  title: 'Customer part numbers'
+  description: "Manage customers' own part numbers for your products."
+  route_name: entity.commerce_customer_part_number.collection
+  parent: commerce.admin_commerce
+  weight: 5
+
+commerce_customer_part_number.settings:
+  title: 'Customer part numbers'
+  description: 'Configure where customer part numbers are shown and the import limits.'
+  route_name: commerce_customer_part_number.settings
+  parent: commerce.configuration
+  weight: 20

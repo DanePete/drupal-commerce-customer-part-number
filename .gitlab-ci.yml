@@ -1,0 +1,51 @@
+################
+# Drupal.org GitLab CI for Commerce Customer Part Number.
+#
+# Uses the drupal.org gitlab_templates; see
+# https://project.pages.drupalcode.org/gitlab_templates/
+################
+include:
+  - project: $_GITLAB_TEMPLATES_REPO
+    ref: $_GITLAB_TEMPLATES_REF
+    file:
+      - '/includes/include.drupalci.main.yml'
+      - '/includes/include.drupalci.variables.yml'
+      - '/includes/include.drupalci.workflows.yml'
+
+variables:
+  # Also test the next major (Drupal 12, with Commerce 4), the previous
+  # minor and the newest PHP.
+  OPT_IN_TEST_NEXT_MAJOR: '1'
+  OPT_IN_TEST_PREVIOUS_MINOR: '1'
+  OPT_IN_TEST_MAX_PHP: '1'
+  # And inside the current Drupal CMS, which brings its own themes and
+  # recipes; Commerce is pulled in through this module's composer.json.
+  OPT_IN_TEST_DRUPAL_CMS: '1'
+  # Strict PHPStan: level 6 with deprecation rules, no baseline entries.
+  _PHPSTAN_LEVEL: '6'
+
+################
+# The same PHPUnit suites on every database Drupal core supports, beside the
+# default job (MySQL): the module uses the database API only, and its keys,
+# unique indexes and LIKE matching must behave the same everywhere. Values
+# are gitlab_templates' semantic labels
+# (includes/include.drupalci.hidden-variables.yml), so versions follow
+# core's supported ranges without edits here.
+################
+phpunit (mariadb):
+  extends: phpunit
+  variables:
+    _TARGET_DB_TYPE: 'mariadb'
+    _TARGET_DB_VERSION: '$CORE_MARIADB_MIN'
+
+phpunit (postgresql):
+  extends: phpunit
+  variables:
+    _TARGET_DB_TYPE: '$POSTGRESQL'
+    _TARGET_DB_VERSION: '$CORE_PGSQL_MIN'
+
+phpunit (sqlite):
+  extends: phpunit
+  variables:
+    _TARGET_DB_TYPE: '$SQLITE'
+    _TARGET_DB_VERSION: '$CORE_SQLITE_MIN'

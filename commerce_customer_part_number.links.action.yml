@@ -1,0 +1,5 @@
+entity.commerce_customer_part_number.add_form:
+  route_name: entity.commerce_customer_part_number.add_form
+  title: 'Add customer part number'
+  appears_on:
+    - entity.commerce_customer_part_number.collection

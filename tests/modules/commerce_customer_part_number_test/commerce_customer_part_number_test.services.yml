@@ -1,0 +1,13 @@
+services:
+  _defaults:
+    autowire: true
+
+  commerce_customer_part_number_test.group_owner_resolver:
+    class: Drupal\commerce_customer_part_number_test\Owner\GroupOwnerResolver
+    tags:
+      - { name: commerce_customer_part_number.owner_resolver, priority: 50 }
+
+  commerce_customer_part_number_test.subscriber:
+    class: Drupal\commerce_customer_part_number_test\EventSubscriber\TestSubscriber
+    tags:
+      - { name: event_subscriber }

@@ -1,0 +1,9 @@
+/**
+ * @file
+ * Part numbers and customer names are shown exactly as stored.
+ */
+
+/* A hyphen added at a line break would read as part of the identifier. */
+.commerce-customer-part-number-id {
+  hyphens: manual;
+}

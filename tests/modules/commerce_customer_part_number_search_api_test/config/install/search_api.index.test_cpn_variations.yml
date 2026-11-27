@@ -1,0 +1,49 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - search_api.server.test_cpn_server
+  module:
+    - commerce_product
+    - search_api
+id: test_cpn_variations
+name: 'Test product variations'
+description: 'Product variations, searched by title and SKU.'
+read_only: false
+field_settings:
+  title:
+    label: Title
+    datasource_id: 'entity:commerce_product_variation'
+    property_path: title
+    type: text
+    dependencies:
+      module:
+        - commerce_product
+  sku:
+    label: SKU
+    datasource_id: 'entity:commerce_product_variation'
+    property_path: sku
+    type: text
+    dependencies:
+      module:
+        - commerce_product
+processor_settings:
+  add_url: {  }
+  aggregated_field: {  }
+  entity_status: {  }
+  rendered_item: {  }
+options:
+  cron_limit: -1
+  index_directly: true
+datasource_settings:
+  'entity:commerce_product_variation':
+    bundles:
+      default: true
+      selected: {  }
+    languages:
+      default: true
+      selected: {  }
+tracker_settings:
+  default:
+    indexing_order: fifo
+server: test_cpn_server

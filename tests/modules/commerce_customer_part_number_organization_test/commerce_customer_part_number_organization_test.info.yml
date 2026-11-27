@@ -1,0 +1,8 @@
+name: 'Commerce Customer Part Number organization test'
+type: module
+description: 'Stands in for the Commerce 4 organization API (services and the order field), so the organization resolver can be tested on Commerce 3.'
+package: Testing
+core_version_requirement: ^11.3 || ^12
+dependencies:
+  - commerce_customer_part_number:commerce_customer_part_number
+  - drupal:entity_test

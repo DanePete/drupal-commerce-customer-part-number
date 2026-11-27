@@ -1,0 +1,8 @@
+name: 'Commerce Customer Part Number test'
+type: module
+description: 'Test helpers: a group owner resolver, event subscribers and test views.'
+package: Testing
+core_version_requirement: ^11.3 || ^12
+dependencies:
+  - commerce_customer_part_number:commerce_customer_part_number
+  - drupal:entity_test

@@ -1,0 +1,22 @@
+commerce_customer_part_number.user_list:
+  title: 'Part numbers'
+  route_name: commerce_customer_part_number.user_list
+  base_route: entity.user.canonical
+  weight: 20
+
+entity.commerce_customer_part_number.collection:
+  title: 'List'
+  route_name: entity.commerce_customer_part_number.collection
+  base_route: entity.commerce_customer_part_number.collection
+
+commerce_customer_part_number.import:
+  title: 'Import'
+  route_name: commerce_customer_part_number.import
+  base_route: entity.commerce_customer_part_number.collection
+  weight: 10
+
+commerce_customer_part_number.export:
+  title: 'Export'
+  route_name: commerce_customer_part_number.export
+  base_route: entity.commerce_customer_part_number.collection
+  weight: 20

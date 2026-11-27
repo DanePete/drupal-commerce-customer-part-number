@@ -1,0 +1,110 @@
+services:
+  _defaults:
+    autowire: true
+
+  logger.channel.commerce_customer_part_number:
+    parent: logger.channel_base
+    arguments: ['commerce_customer_part_number']
+
+  commerce_customer_part_number.owner_resolver:
+    class: Drupal\commerce_customer_part_number\Owner\ChainOwnerResolver
+    tags:
+      - { name: service_collector, call: addResolver, tag: commerce_customer_part_number.owner_resolver }
+      - { name: event_subscriber }
+  Drupal\commerce_customer_part_number\Owner\ChainOwnerResolverInterface: '@commerce_customer_part_number.owner_resolver'
+
+  # Commerce 4's organization services are optional ('@?'): they do not exist
+  # on Commerce 3, where this resolver then answers nothing.
+  commerce_customer_part_number.owner_resolver.organization:
+    class: Drupal\commerce_customer_part_number\Owner\CommerceOrganizationOwnerResolver
+    autowire: false
+    arguments:
+      - '@current_user'
+      - '@commerce_store.current_store'
+      - '@?commerce_store.current_organization'
+      - '@?commerce.chain_organization_resolver'
+      - '@?commerce.organization_entity_type_repository'
+    tags:
+      - { name: commerce_customer_part_number.owner_resolver, priority: 100 }
+
+  commerce_customer_part_number.owner_resolver.user:
+    class: Drupal\commerce_customer_part_number\Owner\UserOwnerResolver
+    tags:
+      - { name: commerce_customer_part_number.owner_resolver, priority: -100 }
+
+  cache_context.commerce_customer_part_number_owner:
+    class: Drupal\commerce_customer_part_number\Cache\Context\PartNumberOwnerCacheContext
+    tags:
+      - { name: cache.context }
+
+  commerce_customer_part_number.normalizer:
+    class: Drupal\commerce_customer_part_number\PartNumberNormalizer
+  Drupal\commerce_customer_part_number\PartNumberNormalizerInterface: '@commerce_customer_part_number.normalizer'
+
+  commerce_customer_part_number.key_rebuilder:
+    class: Drupal\commerce_customer_part_number\KeyRebuilder
+    arguments:
+      $lock: '@lock'
+      $logger: '@logger.channel.commerce_customer_part_number'
+  Drupal\commerce_customer_part_number\KeyRebuilderInterface: '@commerce_customer_part_number.key_rebuilder'
+
+  commerce_customer_part_number.lookup:
+    class: Drupal\commerce_customer_part_number\PartNumberLookup
+  Drupal\commerce_customer_part_number\PartNumberLookupInterface: '@commerce_customer_part_number.lookup'
+
+  commerce_customer_part_number.order_applier:
+    class: Drupal\commerce_customer_part_number\OrderPartNumberApplier
+  Drupal\commerce_customer_part_number\OrderPartNumberApplierInterface: '@commerce_customer_part_number.order_applier'
+
+  commerce_customer_part_number.order_processor:
+    class: Drupal\commerce_customer_part_number\OrderProcessor\PartNumberOrderProcessor
+    tags:
+      - { name: commerce_order.order_processor, priority: 0 }
+
+  commerce_customer_part_number.order_placement_subscriber:
+    class: Drupal\commerce_customer_part_number\EventSubscriber\OrderPlacementSubscriber
+    tags:
+      - { name: event_subscriber }
+
+  commerce_customer_part_number.lazy_builders:
+    class: Drupal\commerce_customer_part_number\PartNumberLazyBuilders
+
+  commerce_customer_part_number.owner_cleanup:
+    class: Drupal\commerce_customer_part_number\OwnerCleanup
+  Drupal\commerce_customer_part_number\OwnerCleanupInterface: '@commerce_customer_part_number.owner_cleanup'
+
+  Drupal\commerce_customer_part_number\QuickOrder\QuickOrderParser: {}
+
+  commerce_customer_part_number.cart:
+    class: Drupal\commerce_customer_part_number\QuickOrder\PartNumberCart
+    arguments:
+      $orderTypeResolver: '@commerce_order.chain_order_type_resolver'
+  Drupal\commerce_customer_part_number\QuickOrder\PartNumberCartInterface: '@commerce_customer_part_number.cart'
+
+  Drupal\commerce_customer_part_number\Import\SeenRows: {}
+
+  commerce_customer_part_number.importer:
+    class: Drupal\commerce_customer_part_number\Import\PartNumberImporter
+    arguments:
+      $logger: '@logger.channel.commerce_customer_part_number'
+  Drupal\commerce_customer_part_number\Import\PartNumberImporterInterface: '@commerce_customer_part_number.importer'
+
+  commerce_customer_part_number.exporter:
+    class: Drupal\commerce_customer_part_number\Export\PartNumberExporter
+  Drupal\commerce_customer_part_number\Export\PartNumberExporterInterface: '@commerce_customer_part_number.exporter'
+
+  Drupal\commerce_customer_part_number\Transfer\TransferStorage: {}
+
+  commerce_customer_part_number.transfer_batch:
+    class: Drupal\commerce_customer_part_number\Transfer\TransferBatch
+  Drupal\commerce_customer_part_number\Transfer\TransferBatch: '@commerce_customer_part_number.transfer_batch'
+
+  commerce_customer_part_number.search_api_subscriber:
+    class: Drupal\commerce_customer_part_number\EventSubscriber\SearchApiSubscriber
+    tags:
+      - { name: event_subscriber }
+
+  commerce_customer_part_number.self_service_access:
+    class: Drupal\commerce_customer_part_number\Access\SelfServiceAccessCheck
+    tags:
+      - { name: access_check, applies_to: _commerce_customer_part_number_self_service }

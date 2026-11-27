@@ -1,0 +1,12 @@
+administer commerce_customer_part_number:
+  title: 'Administer customer part numbers'
+  description: "Create, edit, delete, import and export every customer's part numbers, and change the settings."
+  restrict access: true
+
+view own commerce_customer_part_number:
+  title: 'View own customer part numbers'
+  description: 'See your own part numbers on product pages, in the cart, in search and on orders, export them, and order with them.'
+
+manage own commerce_customer_part_number:
+  title: 'Manage own customer part numbers'
+  description: "Add, edit, delete and import your own part numbers. On Commerce 4, while buying for an organization, the organization's part numbers."

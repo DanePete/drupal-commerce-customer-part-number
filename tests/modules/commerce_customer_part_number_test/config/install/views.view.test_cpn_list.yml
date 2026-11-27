@@ -1,0 +1,61 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - commerce_customer_part_number
+id: test_cpn_list
+label: 'Test part number list'
+module: views
+description: 'A part number listing a site builder could make; the owner filter must apply.'
+tag: ''
+base_table: commerce_customer_part_number
+base_field: id
+display:
+  default:
+    id: default
+    display_title: Default
+    display_plugin: default
+    position: 0
+    display_options:
+      access:
+        type: none
+        options: {  }
+      cache:
+        type: tag
+        options: {  }
+      query:
+        type: views_query
+        options: {  }
+      pager:
+        type: none
+        options:
+          offset: 0
+      style:
+        type: default
+      row:
+        type: fields
+      fields:
+        part_number:
+          id: part_number
+          table: commerce_customer_part_number
+          field: part_number
+          relationship: none
+          plugin_id: field
+          type: string
+          settings:
+            link_to_entity: false
+      sorts:
+        id:
+          id: id
+          table: commerce_customer_part_number
+          field: id
+          order: ASC
+          relationship: none
+          plugin_id: standard
+  page_1:
+    id: page_1
+    display_title: Page
+    display_plugin: page
+    position: 1
+    display_options:
+      path: test-cpn-list

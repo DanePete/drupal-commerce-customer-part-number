@@ -1,0 +1,8 @@
+name: 'Commerce Customer Part Number Search API test'
+type: module
+description: 'A Search API database index of product variations, with a search view that has the customer part number match area.'
+package: Testing
+core_version_requirement: ^11.3 || ^12
+dependencies:
+  - commerce_customer_part_number:commerce_customer_part_number
+  - search_api:search_api_db

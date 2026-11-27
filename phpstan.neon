@@ -1,0 +1,15 @@
+# PHPStan level 6 with phpstan-drupal and the deprecation rules (both loaded
+# by phpstan/extension-installer). No baseline: every finding is fixed.
+parameters:
+  level: 6
+  fileExtensions:
+    - php
+    - module
+    - inc
+    - install
+    - theme
+    - profile
+  reportUnmatchedIgnoredErrors: false
+  ignoreErrors:
+    # new static() is a best practice in Drupal, so we cannot fix that.
+    - "#^Unsafe usage of new static#"

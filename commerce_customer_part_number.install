@@ -1,0 +1,87 @@
+<?php
+
+/**
+ * @file
+ * Install and uninstall functions for Commerce Customer Part Number.
+ *
+ * Kept procedural: core does not support hook_install() and
+ * hook_uninstall() as attribute hooks.
+ */
+
+declare(strict_types=1);
+
+use Drupal\commerce_customer_part_number\Import\SeenRows;
+use Drupal\commerce_customer_part_number\KeyRebuilder;
+use Drupal\commerce_customer_part_number\KeyRebuilderInterface;
+use Drupal\commerce_customer_part_number\Transfer\TransferStorage;
+
+/**
+ * Implements hook_schema().
+ *
+ * The rows a running CSV import has seen, so duplicates inside one file are
+ * caught without carrying them in the batch state (see SeenRows).
+ *
+ * @phpstan-return array<string, array<string, mixed>>
+ */
+function commerce_customer_part_number_schema(): array {
+  return [
+    SeenRows::TABLE => [
+      'description' => 'Hashes of the rows a running CSV import has seen.',
+      'fields' => [
+        'run_id' => [
+          'description' => 'The import run.',
+          'type' => 'varchar_ascii',
+          'length' => 32,
+          'not null' => TRUE,
+        ],
+        'seen_hash' => [
+          'description' => 'Hash of a part number or product for one customer.',
+          'type' => 'varchar_ascii',
+          'length' => 32,
+          'not null' => TRUE,
+        ],
+        'row_number' => [
+          'description' => 'The first row that used it.',
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+        ],
+        'created' => [
+          'description' => 'When the row was added, so abandoned runs can be removed.',
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+        ],
+      ],
+      'primary key' => ['run_id', 'seen_hash'],
+      'indexes' => ['created' => ['created']],
+    ],
+  ];
+}
+
+/**
+ * Implements hook_install().
+ *
+ * No part numbers exist yet, so their keys follow the installed rules.
+ */
+function commerce_customer_part_number_install(bool $is_syncing): void {
+  \Drupal::service(KeyRebuilderInterface::class)->markCurrent();
+}
+
+/**
+ * Implements hook_uninstall().
+ *
+ * Core drops the entity table, the order item column, the config and the
+ * cleanup queue. What is left is this module's own: import reports and
+ * export tokens in the private tempstore, and any transfer files.
+ */
+function commerce_customer_part_number_uninstall(bool $is_syncing): void {
+  $storage = \Drupal::service(TransferStorage::class);
+  $storage->deleteAllRecords();
+  $storage->deleteOldFiles(0);
+  \Drupal::state()->deleteMultiple([
+    KeyRebuilder::STATE_RULES,
+    KeyRebuilder::STATE_PROGRESS,
+    KeyRebuilder::STATE_CONFLICTS,
+  ]);
+}

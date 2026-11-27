@@ -1,0 +1,71 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - commerce_customer_part_number
+    - commerce_product
+id: test_cpn_variations
+label: 'Test variations with part numbers'
+module: views
+description: 'Variations with the current customer part number field and filter.'
+tag: ''
+base_table: commerce_product_variation_field_data
+base_field: variation_id
+display:
+  default:
+    id: default
+    display_title: Default
+    display_plugin: default
+    position: 0
+    display_options:
+      access:
+        type: none
+        options: {  }
+      cache:
+        type: tag
+        options: {  }
+      query:
+        type: views_query
+        options: {  }
+      pager:
+        type: none
+        options:
+          offset: 0
+      style:
+        type: default
+      row:
+        type: fields
+      fields:
+        sku:
+          id: sku
+          table: commerce_product_variation_field_data
+          field: sku
+          relationship: none
+          plugin_id: field
+          type: string
+          settings:
+            link_to_entity: false
+        commerce_customer_part_number_current:
+          id: commerce_customer_part_number_current
+          table: commerce_product_variation_field_data
+          field: commerce_customer_part_number_current
+          relationship: none
+          plugin_id: commerce_customer_part_number_current
+      filters:
+        commerce_customer_part_number_current:
+          id: commerce_customer_part_number_current
+          table: commerce_product_variation_field_data
+          field: commerce_customer_part_number_current
+          relationship: none
+          plugin_id: commerce_customer_part_number_current
+          operator: has
+          value: ''
+          exposed: false
+      sorts:
+        sku:
+          id: sku
+          table: commerce_product_variation_field_data
+          field: sku
+          order: ASC
+          relationship: none
+          plugin_id: standard

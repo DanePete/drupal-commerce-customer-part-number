@@ -1,0 +1,5 @@
+commerce_customer_part_number.settings:
+  title: 'Customer part numbers'
+  base_route_name: commerce_customer_part_number.settings
+  names:
+    - commerce_customer_part_number.settings

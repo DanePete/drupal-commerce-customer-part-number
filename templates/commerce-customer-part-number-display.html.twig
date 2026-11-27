@@ -1,0 +1,33 @@
+{#
+/**
+ * @file
+ * Shows a customer's own part number for a product variation.
+ *
+ * Available variables:
+ * - label: The configured label, for example "Your part number".
+ * - part_number: The customer's part number, or empty when there is none.
+ * - description: The customer's own description, possibly empty.
+ * - link: For customers who manage their own part numbers, a link to add
+ *   or change it; otherwise empty.
+ *
+ * The part number and description are isolated with <bdi>, so a number
+ * written left to right keeps its order on a right-to-left page and the
+ * other way round.
+ *
+ * @ingroup themeable
+ */
+#}
+{% if part_number %}
+  <div class="customer-part-number">
+    <span class="customer-part-number__label">{{ '@label:'|t({'@label': label}) }}</span>
+    <bdi class="customer-part-number__value">{{ part_number }}</bdi>
+    {% if description %}
+      <span class="customer-part-number__description">(<bdi>{{ description }}</bdi>)</span>
+    {% endif %}
+    {% if link %}
+      <span class="customer-part-number__link">{{ link }}</span>
+    {% endif %}
+  </div>
+{% elseif link %}
+  <div class="customer-part-number customer-part-number--none">{{ link }}</div>
+{% endif %}

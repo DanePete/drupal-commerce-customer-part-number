@@ -1,0 +1,4 @@
+part_numbers:
+  css:
+    component:
+      css/part-numbers.css: {}

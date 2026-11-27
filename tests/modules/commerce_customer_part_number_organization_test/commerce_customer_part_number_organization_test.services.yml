@@ -1,0 +1,15 @@
+# Service IDs and method names match Commerce 4.x (commerce_store and
+# commerce), which this module's organization resolver calls duck-typed.
+services:
+  _defaults:
+    autowire: true
+
+  commerce_store.current_organization:
+    class: Drupal\commerce_customer_part_number_organization_test\FakeCurrentOrganization
+
+  commerce.chain_organization_resolver:
+    class: Drupal\commerce_customer_part_number_organization_test\FakeChainOrganizationResolver
+  Drupal\commerce_customer_part_number_organization_test\FakeChainOrganizationResolver: '@commerce.chain_organization_resolver'
+
+  commerce.organization_entity_type_repository:
+    class: Drupal\commerce_customer_part_number_organization_test\FakeOrganizationEntityTypeRepository

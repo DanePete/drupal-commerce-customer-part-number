@@ -1,0 +1,207 @@
+# The admin add, edit, delete and collection routes come from the entity's
+# AdminHtmlRouteProvider.
+
+commerce_customer_part_number.settings:
+  path: '/admin/commerce/config/customer-part-numbers'
+  defaults:
+    _form: '\Drupal\commerce_customer_part_number\Form\SettingsForm'
+    _title: 'Customer part numbers'
+  requirements:
+    _permission: 'administer commerce_customer_part_number'
+
+commerce_customer_part_number.import:
+  path: '/admin/commerce/customer-part-numbers/import'
+  defaults:
+    _form: '\Drupal\commerce_customer_part_number\Form\ImportForm'
+    _title: 'Import customer part numbers'
+  requirements:
+    _permission: 'administer commerce_customer_part_number'
+  options:
+    _admin_route: TRUE
+
+commerce_customer_part_number.export:
+  path: '/admin/commerce/customer-part-numbers/export'
+  defaults:
+    _form: '\Drupal\commerce_customer_part_number\Form\ExportForm'
+    _title: 'Export customer part numbers'
+  requirements:
+    _permission: 'administer commerce_customer_part_number'
+  options:
+    _admin_route: TRUE
+
+commerce_customer_part_number.user_list:
+  path: '/user/{user}/part-numbers'
+  defaults:
+    _controller: '\Drupal\commerce_customer_part_number\Controller\PartNumberController::userList'
+    _title: 'Part numbers'
+  requirements:
+    _commerce_customer_part_number_self_service: 'view'
+    user: \d+
+  options:
+    parameters:
+      user:
+        type: entity:user
+
+commerce_customer_part_number.user_add:
+  path: '/user/{user}/part-numbers/add'
+  defaults:
+    _entity_form: 'commerce_customer_part_number.add'
+    _title: 'Add a part number'
+  requirements:
+    _commerce_customer_part_number_self_service: 'manage'
+    user: \d+
+  options:
+    parameters:
+      user:
+        type: entity:user
+
+commerce_customer_part_number.user_edit:
+  path: '/user/{user}/part-numbers/{commerce_customer_part_number}/edit'
+  defaults:
+    _entity_form: 'commerce_customer_part_number.edit'
+    _title: 'Edit part number'
+  requirements:
+    _commerce_customer_part_number_self_service: 'manage'
+    _entity_access: 'commerce_customer_part_number.update'
+    user: \d+
+    commerce_customer_part_number: \d+
+  options:
+    parameters:
+      user:
+        type: entity:user
+      commerce_customer_part_number:
+        type: entity:commerce_customer_part_number
+
+commerce_customer_part_number.user_delete:
+  path: '/user/{user}/part-numbers/{commerce_customer_part_number}/delete'
+  defaults:
+    _entity_form: 'commerce_customer_part_number.delete'
+    _title: 'Delete part number'
+  requirements:
+    _commerce_customer_part_number_self_service: 'manage'
+    _entity_access: 'commerce_customer_part_number.delete'
+    user: \d+
+    commerce_customer_part_number: \d+
+  options:
+    parameters:
+      user:
+        type: entity:user
+      commerce_customer_part_number:
+        type: entity:commerce_customer_part_number
+
+commerce_customer_part_number.user_import:
+  path: '/user/{user}/part-numbers/import'
+  defaults:
+    _form: '\Drupal\commerce_customer_part_number\Form\ImportForm'
+    _title: 'Import part numbers'
+  requirements:
+    _commerce_customer_part_number_self_service: 'manage'
+    user: \d+
+  options:
+    parameters:
+      user:
+        type: entity:user
+
+commerce_customer_part_number.user_export:
+  path: '/user/{user}/part-numbers/export'
+  defaults:
+    _form: '\Drupal\commerce_customer_part_number\Form\ExportForm'
+    _title: 'Export part numbers'
+  requirements:
+    _commerce_customer_part_number_self_service: 'view'
+    user: \d+
+  options:
+    parameters:
+      user:
+        type: entity:user
+
+# Staff land on these copies of the report and export pages, so they stay in
+# the administration theme; customers use the ones under /part-numbers.
+commerce_customer_part_number.admin_import_report:
+  path: '/admin/commerce/customer-part-numbers/import/report'
+  defaults:
+    _controller: '\Drupal\commerce_customer_part_number\Controller\TransferController::importReport'
+    _title: 'Part number import report'
+  requirements:
+    _permission: 'administer commerce_customer_part_number'
+  options:
+    no_cache: TRUE
+
+commerce_customer_part_number.admin_export_ready:
+  path: '/admin/commerce/customer-part-numbers/export/{token}'
+  defaults:
+    _controller: '\Drupal\commerce_customer_part_number\Controller\TransferController::exportReady'
+    _title: 'Export ready'
+  requirements:
+    _permission: 'administer commerce_customer_part_number'
+    token: '[A-Za-z0-9_\-]{32}'
+  options:
+    no_cache: TRUE
+
+commerce_customer_part_number.import_report:
+  path: '/part-numbers/import-report'
+  defaults:
+    _controller: '\Drupal\commerce_customer_part_number\Controller\TransferController::importReport'
+    _title: 'Part number import report'
+  requirements:
+    _permission: 'administer commerce_customer_part_number+manage own commerce_customer_part_number'
+  options:
+    no_cache: TRUE
+
+commerce_customer_part_number.import_report_errors:
+  path: '/part-numbers/import-report/errors.csv'
+  defaults:
+    _controller: '\Drupal\commerce_customer_part_number\Controller\TransferController::importReportErrors'
+  requirements:
+    _permission: 'administer commerce_customer_part_number+manage own commerce_customer_part_number'
+  options:
+    no_cache: TRUE
+
+commerce_customer_part_number.export_ready:
+  path: '/part-numbers/export/{token}'
+  defaults:
+    _controller: '\Drupal\commerce_customer_part_number\Controller\TransferController::exportReady'
+    _title: 'Export ready'
+  requirements:
+    _permission: 'administer commerce_customer_part_number+view own commerce_customer_part_number+manage own commerce_customer_part_number'
+    token: '[A-Za-z0-9_\-]{32}'
+  options:
+    no_cache: TRUE
+
+commerce_customer_part_number.export_download:
+  path: '/part-numbers/export/{token}/download'
+  defaults:
+    _controller: '\Drupal\commerce_customer_part_number\Controller\TransferController::exportDownload'
+  requirements:
+    _permission: 'administer commerce_customer_part_number+view own commerce_customer_part_number+manage own commerce_customer_part_number'
+    token: '[A-Za-z0-9_\-]{32}'
+  options:
+    no_cache: TRUE
+
+commerce_customer_part_number.quick_order:
+  path: '/part-numbers/quick-order'
+  defaults:
+    _form: '\Drupal\commerce_customer_part_number\Form\QuickOrderForm'
+    _title: 'Order by part number'
+  requirements:
+    _permission: 'view own commerce_customer_part_number+manage own commerce_customer_part_number'
+
+# The current customer's own part numbers as JSON, for decoupled front ends.
+commerce_customer_part_number.data:
+  path: '/part-numbers/data'
+  methods: [GET]
+  defaults:
+    _controller: '\Drupal\commerce_customer_part_number\Controller\PartNumberController::data'
+  requirements:
+    _permission: 'view own commerce_customer_part_number+manage own commerce_customer_part_number'
+  options:
+    no_cache: TRUE
+
+commerce_customer_part_number.autocomplete:
+  path: '/part-numbers/autocomplete'
+  defaults:
+    _controller: '\Drupal\commerce_customer_part_number\Controller\PartNumberController::autocomplete'
+  requirements:
+    _permission: 'view own commerce_customer_part_number+manage own commerce_customer_part_number'
+  options:
+    no_cache: TRUE
