@@ -13,6 +13,7 @@ declare(strict_types=1);
 use Drupal\commerce_customer_part_number\Import\SeenRows;
 use Drupal\commerce_customer_part_number\KeyRebuilder;
 use Drupal\commerce_customer_part_number\KeyRebuilderInterface;
+use Drupal\commerce_customer_part_number\OwnerCleanupInterface;
 use Drupal\commerce_customer_part_number\Transfer\TransferStorage;
 
 /**
@@ -71,11 +72,13 @@ function commerce_customer_part_number_install(bool $is_syncing): void {
 /**
  * Implements hook_uninstall().
  *
- * Core drops the entity table, the order item column, the config and the
- * cleanup queue. What is left is this module's own: import reports and
- * export tokens in the private tempstore, and any transfer files.
+ * Core drops the entity table, the order item column and the config. What
+ * is left is this module's own: cleanup queue items no worker would ever
+ * process again, import reports and export tokens in the private tempstore,
+ * and any transfer files.
  */
 function commerce_customer_part_number_uninstall(bool $is_syncing): void {
+  \Drupal::queue(OwnerCleanupInterface::QUEUE)->deleteQueue();
   $storage = \Drupal::service(TransferStorage::class);
   $storage->deleteAllRecords();
   $storage->deleteOldFiles(0);

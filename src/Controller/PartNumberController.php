@@ -205,8 +205,10 @@ class PartNumberController extends ControllerBase {
         }
       }
       $data = [
-        'variations' => $variations ?: new \stdClass(),
-        'part_numbers' => $part_numbers ?: new \stdClass(),
+        // Cast, since PHP makes keys such as "0" and "1" a list, which JSON
+        // would write as an array instead of the promised object.
+        'variations' => (object) $variations,
+        'part_numbers' => (object) $part_numbers,
       ];
     }
     $response = new JsonResponse($data);

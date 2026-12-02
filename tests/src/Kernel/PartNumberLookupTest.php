@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\commerce_customer_part_number\Kernel;
 
+use Drupal\commerce_customer_part_number\KeyRebuilderInterface;
 use Drupal\commerce_customer_part_number\PartNumberLookup;
 use Drupal\commerce_customer_part_number\PartNumberLookupInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -95,6 +96,29 @@ class PartNumberLookupTest extends CustomerPartNumberKernelTestBase {
     $this->assertSame([], $lookup->matchPrefix($this->ownerOf($acme), ''));
     $this->assertSame([], $lookup->matchPrefix($this->ownerOf($acme), 'AB', 0));
     $this->assertSame(['AB-150'], $numbers($lookup->matchPrefix($this->ownerOf($northwind), 'AB')));
+  }
+
+  /**
+   * Tests autocomplete matching when case is significant.
+   *
+   * LIKE ignores case on SQLite and PostgreSQL, so the first rows it returns
+   * can all differ in case from what was typed. They must not crowd the
+   * customer's real matches out of the limit.
+   */
+  public function testMatchPrefixCaseSensitive(): void {
+    $this->config('commerce_customer_part_number.settings')->set('matching.case_sensitive', TRUE)->save();
+    $this->container->get(KeyRebuilderInterface::class)->markCurrent();
+    $lookup = $this->container->get(PartNumberLookupInterface::class);
+    $acme = $this->createCustomer();
+    for ($i = 1; $i <= 12; $i++) {
+      $this->createPartNumber($acme, $this->createVariation('U' . $i), sprintf('AB-%02d', $i));
+    }
+    $this->createPartNumber($acme, $this->createVariation('L1'), 'ab-01');
+
+    $numbers = static fn (array $mappings): array => array_map(static fn ($mapping) => $mapping->getPartNumber(), $mappings);
+    $this->assertSame(['ab-01'], $numbers($lookup->matchPrefix($this->ownerOf($acme), 'ab-', 10)));
+    $this->assertSame(['AB-01', 'AB-02'], $numbers($lookup->matchPrefix($this->ownerOf($acme), 'AB-', 2)));
+    $this->assertCount(12, $lookup->matchPrefix($this->ownerOf($acme), 'AB-', 20));
   }
 
   /**

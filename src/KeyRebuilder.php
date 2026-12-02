@@ -274,9 +274,12 @@ class KeyRebuilder implements KeyRebuilderInterface {
     if ($key === (string) $row->part_number_normalized) {
       return NULL;
     }
-    if ($key === '') {
+    if ($key === '' || mb_strlen($key) > 255) {
       // Nothing left to compare under the new rules (say, "--" with hyphens
       // ignored); an empty key would collide with every other such number.
+      // Or a key upper-casing made longer than its column ("ß" becomes
+      // "SS"), which MySQL and PostgreSQL refuse to store; the edit form
+      // refuses it too.
       return FALSE;
     }
     try {

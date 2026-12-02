@@ -188,6 +188,34 @@ class MatchingRulesTest extends CustomerPartNumberKernelTestBase {
   }
 
   /**
+   * Tests a key that outgrows its column under new rules.
+   *
+   * Upper-casing can lengthen a number ("ß" becomes "SS"). The edit form
+   * refuses such a key; a rebuild must not write it either, or MySQL and
+   * PostgreSQL stop every rebuild (and cron) at that row.
+   */
+  public function testRebuildSkipsKeyTooLongForColumn(): void {
+    $acme = $this->createCustomer();
+    $this->setRule('case_sensitive', TRUE);
+    $this->rebuilder->markCurrent();
+    $long = $this->createPartNumber($acme, $this->variationBySku('W-100'), str_repeat('ß', 128));
+    $this->createPartNumber($acme, $this->variationBySku('W-200'), 'AB-1');
+    $this->assertSame(128, mb_strlen($long->getNormalizedPartNumber()));
+
+    $this->setRule('case_sensitive', FALSE);
+    $this->assertTrue($this->rebuilder->rebuildStep());
+    $this->assertTrue($this->rebuilder->isCurrent());
+    $this->assertSame([(int) $long->id()], $this->rebuilder->getConflicts());
+    $stored = $this->container->get('database')->select('commerce_customer_part_number', 'cpn')
+      ->fields('cpn', ['part_number_normalized'])
+      ->condition('id', $long->id())
+      ->execute()
+      ->fetchField();
+    $this->assertSame(str_repeat('ß', 128), $stored, 'The old key is kept.');
+    $this->assertSame('W-200', $this->sku($acme, 'ab-1'));
+  }
+
+  /**
    * Tests that cron finishes a rebuild left by a config change.
    */
   public function testCron(): void {

@@ -93,22 +93,33 @@ class PartNumberLookup implements PartNumberLookupInterface {
     // which SQLite emulates without honoring escaped "_" and "%". LIKE is
     // exact on MySQL's binary collation and ignores case on PostgreSQL and
     // SQLite, so it may return more rows; the check below keeps only real
-    // prefixes, whatever the matching rules say about case.
-    $ids = $this->database->select('commerce_customer_part_number', 'cpn')
-      ->fields('cpn', ['id'])
+    // prefixes, whatever the matching rules say about case. When case is
+    // significant those extra rows can fill a whole page, so pages are read
+    // until enough real prefixes are found.
+    $query = $this->database->select('commerce_customer_part_number', 'cpn')
+      ->fields('cpn', ['id', 'part_number_normalized'])
       ->condition('cpn.owner_type', $owner->entityTypeId)
       ->condition('cpn.owner_id', $owner->id)
       ->condition('cpn.part_number_normalized', $this->database->escapeLike($key) . '%', 'LIKE')
       ->orderBy('cpn.part_number_normalized')
-      ->range(0, $limit)
-      ->execute()
-      ->fetchCol();
+      ->orderBy('cpn.id');
+    $page = max($limit, 50);
+    $ids = [];
+    for ($offset = 0; count($ids) < $limit; $offset += $page) {
+      $rows = (clone $query)->range($offset, $page)->execute()->fetchAllKeyed();
+      foreach ($rows as $id => $stored_key) {
+        if (str_starts_with((string) $stored_key, $key)) {
+          $ids[] = $id;
+        }
+      }
+      if (count($rows) < $page) {
+        break;
+      }
+    }
     $mappings = [];
-    $loaded = $this->getStorage()->loadMultiple($ids);
     // loadMultiple() keeps the order of the IDs given.
-    foreach ($loaded as $mapping) {
-      // LIKE on PostgreSQL ignores case; the key comparison here does not.
-      if ($mapping instanceof CustomerPartNumberInterface && str_starts_with($mapping->getNormalizedPartNumber(), $key)) {
+    foreach ($this->getStorage()->loadMultiple(array_slice($ids, 0, $limit)) as $mapping) {
+      if ($mapping instanceof CustomerPartNumberInterface) {
         $mappings[] = $mapping;
       }
     }

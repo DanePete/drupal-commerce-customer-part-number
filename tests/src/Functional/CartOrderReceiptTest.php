@@ -131,4 +131,42 @@ class CartOrderReceiptTest extends CustomerPartNumberBrowserTestBase {
     $this->assertStringNotContainsString('AB-HINGE', (string) $mails[1]['body']);
   }
 
+  /**
+   * Tests that settings changes reach order pages already in the cache.
+   *
+   * Nothing else changes between the visits, so only the settings can
+   * invalidate the cached order item table.
+   */
+  public function testSettingsReachCachedOrderPages(): void {
+    $this->createProduct('Hinge', ['H-100']);
+    $acme = $this->createCustomer();
+    $this->createPartNumber($acme, 'H-100', 'AB-HINGE');
+    $this->drupalLogin($acme);
+    $this->addToCart($this->variation('H-100')->getProductId());
+    $order = $this->loadCart();
+    $order->getState()->applyTransitionById('place');
+    $order->save();
+    $url = '/user/' . $acme->id() . '/orders/' . $order->id();
+
+    $this->drupalGet($url);
+    $this->assertSession()->elementTextContains('css', 'table', 'Your part number');
+    $this->assertSession()->pageTextContains('AB-HINGE');
+
+    $settings = $this->config('commerce_customer_part_number.settings');
+    $settings->set('label', 'Our reference')->save();
+    $this->drupalGet($url);
+    $this->assertSession()->elementTextContains('css', 'table', 'Our reference');
+    $this->assertSession()->pageTextNotContains('Your part number');
+
+    $views = $settings->get('order_item_views');
+    $settings->set('order_item_views', [])->save();
+    $this->drupalGet($url);
+    $this->assertSession()->pageTextNotContains('AB-HINGE');
+
+    // A view added to the settings gets the column at once too.
+    $settings->set('order_item_views', $views)->save();
+    $this->drupalGet($url);
+    $this->assertSession()->pageTextContains('AB-HINGE');
+  }
+
 }

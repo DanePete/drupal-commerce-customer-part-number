@@ -168,4 +168,27 @@ class LifecycleTest extends CustomerPartNumberKernelTestBase {
     $this->assertSame([], \Drupal::keyValueExpirable('tempstore.private.' . TransferStorage::COLLECTION)->getAll());
   }
 
+  /**
+   * Tests that uninstalling also empties the cleanup queue.
+   *
+   * Core removes a module's tables and config but not its queue items, and
+   * no worker would ever process them again.
+   */
+  public function testUninstallEmptiesCleanupQueue(): void {
+    $acme = $this->createCustomer();
+    for ($i = 0; $i <= OwnerCleanupInterface::INLINE_LIMIT; $i++) {
+      $this->createPartNumber($acme, $this->createVariation('A' . $i), 'AB-' . $i);
+    }
+    $acme->delete();
+    $queue = $this->container->get('queue')->get(OwnerCleanupInterface::QUEUE);
+    $this->assertSame(1, $queue->numberOfItems());
+
+    // As core's "Remove content" step before uninstalling does.
+    $storage = $this->container->get('entity_type.manager')->getStorage('commerce_customer_part_number');
+    $storage->delete($storage->loadMultiple());
+    $this->container->get('module_installer')->uninstall(['commerce_customer_part_number']);
+
+    $this->assertSame(0, $this->container->get('queue')->get(OwnerCleanupInterface::QUEUE)->numberOfItems());
+  }
+
 }

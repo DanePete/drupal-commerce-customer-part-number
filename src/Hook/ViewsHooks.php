@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\commerce_customer_part_number\Hook;
 
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
@@ -56,18 +57,23 @@ class ViewsHooks {
   public function viewsPreView(ViewExecutable $view, string $display_id, array &$args): void {
     $settings = $this->configFactory->get('commerce_customer_part_number.settings');
     $view_id = $view->id();
+    // Order item tables list order items directly; the cart and checkout
+    // views list orders and reach the items through a relationship.
+    $relationship = $this->orderItemRelationship($view);
+    if ($relationship === NULL) {
+      return;
+    }
+    // Whether such a view gets the column, and its label, come from the
+    // settings, which the view's saved cache metadata cannot know about. The
+    // tag reaches the render cache entry of the view (and of the order page
+    // around it), so a settings change shows at once.
+    $view->element['#cache']['tags'] = Cache::mergeTags($view->element['#cache']['tags'] ?? [], $settings->getCacheTags());
     if (!in_array($view_id, (array) $settings->get('order_item_views'), TRUE)) {
       return;
     }
     $display = $view->getDisplay();
     $fields = $display->getOption('fields');
     if (!is_array($fields) || isset($fields[OrderPartNumberApplierInterface::FIELD_NAME])) {
-      return;
-    }
-    // Order item tables list order items directly; the cart and checkout
-    // views list orders and reach the items through a relationship.
-    $relationship = $this->orderItemRelationship($view);
-    if ($relationship === NULL) {
       return;
     }
     $label = in_array($view_id, self::ADMIN_VIEWS, TRUE)
