@@ -70,7 +70,8 @@ interface PartNumberLookupInterface {
    *   The most results to return.
    *
    * @return \Drupal\commerce_customer_part_number\Entity\CustomerPartNumberInterface[]
-   *   Mappings, ordered by part number.
+   *   Mappings, ordered by part number. Part numbers in a conflict, which
+   *   findByPartNumber() does not resolve, are left out.
    */
   public function matchPrefix(PartNumberOwner $owner, string $prefix, int $limit = 10): array;
 

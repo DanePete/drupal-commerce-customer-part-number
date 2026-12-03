@@ -163,7 +163,11 @@ product variation, and a variation has at most one part number.
 **Quick order quantities** may use a decimal comma after a semicolon or tab
 (`AB-100; 2,5`) and digits of any script (`٣`, `３`). A quantity such as
 `1,000` or `1.000` is refused rather than guessed, since it reads as a
-thousand in some languages and as one in others. Part numbers may contain
+thousand in some languages and as one in others. Where the product page's
+add to cart form shows the quantity (Commerce's quantity widget on the order
+item type's "Add to cart" form display), its step applies too: with a step
+of 1 only whole numbers from 1 are accepted, with 0.5 only 0.5, 1, 1.5 and
+so on. Part numbers may contain
 commas and semicolons, so a line such as `R1,5` that is one of the
 customer's part numbers but also reads as part number `R1` with quantity 5
 is refused rather than guessed; `R1,5; 1` settles it.
@@ -300,12 +304,13 @@ was and reported, never silently merged.
 
 **Quick order.** Pasted lines are parsed (a tab wins over a semicolon, and a
 semicolon over a comma; never spaces, which occur in part numbers), then
-each is checked exactly like Commerce's add to cart form: owner, variation
-access and status, store, and the order item's own constraints including
-availability. A line split at a comma or semicolon whose whole text is
-another of the customer's part numbers is refused as ambiguous. All or
-nothing: if any line is wrong, nothing is added and every problem is listed
-with its line number.
+each is checked like Commerce's add to cart form: owner, variation access
+and status, store, the quantity step of the "Add to cart" form display when
+it shows the quantity (read from the display's configuration; no form is
+built), and the order item's own constraints including availability. A
+line split at a comma or semicolon whose whole text is another of the
+customer's part numbers is refused as ambiguous. All or nothing: if any line
+is wrong, nothing is added and every problem is listed with its line number.
 
 **Languages and locales.** Every string goes through `t()`; the customer
 label is translatable configuration. Part numbers and descriptions are

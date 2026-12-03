@@ -77,22 +77,39 @@ class PartNumberLookup implements PartNumberLookupInterface {
    *   the current rules.
    */
   protected function isContested(PartNumberOwner $owner, string $key): bool {
+    return isset($this->getContested($owner)['keys'][$key]);
+  }
+
+  /**
+   * Lists the owner's conflicting part numbers and the keys they contest.
+   *
+   * @param \Drupal\commerce_customer_part_number\Owner\PartNumberOwner $owner
+   *   The owner.
+   *
+   * @return array{ids: array<int, true>, keys: array<string, true>}
+   *   The IDs of the owner's rows still holding an old key, and the keys
+   *   those rows have under the current rules, both as sets.
+   */
+  protected function getContested(PartNumberOwner $owner): array {
+    $contested = ['ids' => [], 'keys' => []];
     $conflicts = $this->state->get(KeyRebuilder::STATE_CONFLICTS, []);
     if (!is_array($conflicts) || !$conflicts) {
-      return FALSE;
+      return $contested;
     }
     $rows = $this->database->select('commerce_customer_part_number', 'cpn')
-      ->fields('cpn', ['part_number', 'part_number_normalized'])
+      ->fields('cpn', ['id', 'part_number', 'part_number_normalized'])
       ->condition('cpn.id', array_map('intval', $conflicts), 'IN')
       ->condition('cpn.owner_type', $owner->entityTypeId)
       ->condition('cpn.owner_id', $owner->id)
       ->execute();
     foreach ($rows as $row) {
-      if ((string) $row->part_number_normalized !== $key && $this->normalizer->normalize((string) $row->part_number) === $key) {
-        return TRUE;
+      $current = $this->normalizer->normalize((string) $row->part_number);
+      if ((string) $row->part_number_normalized !== $current) {
+        $contested['ids'][(int) $row->id] = TRUE;
+        $contested['keys'][$current] = TRUE;
       }
     }
-    return FALSE;
+    return $contested;
   }
 
   /**
@@ -149,11 +166,14 @@ class PartNumberLookup implements PartNumberLookupInterface {
       ->orderBy('cpn.part_number_normalized')
       ->orderBy('cpn.id');
     $page = max($limit, 50);
+    // A number in a conflict cannot be ordered (see isContested()), so it is
+    // not suggested either.
+    $contested = $this->getContested($owner);
     $ids = [];
     for ($offset = 0; count($ids) < $limit; $offset += $page) {
       $rows = (clone $query)->range($offset, $page)->execute()->fetchAllKeyed();
       foreach ($rows as $id => $stored_key) {
-        if (str_starts_with((string) $stored_key, $key)) {
+        if (str_starts_with((string) $stored_key, $key) && !isset($contested['ids'][(int) $id]) && !isset($contested['keys'][(string) $stored_key])) {
           $ids[] = $id;
         }
       }

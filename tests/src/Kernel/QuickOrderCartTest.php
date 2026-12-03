@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\commerce_customer_part_number\Kernel;
 
+use Drupal\Core\Entity\Entity\EntityFormDisplay;
+use Drupal\Core\Entity\Entity\EntityFormMode;
 use Drupal\commerce_customer_part_number\QuickOrder\PartNumberCart;
 use Drupal\commerce_customer_part_number\QuickOrder\PartNumberCartInterface;
 use Drupal\commerce_customer_part_number\QuickOrder\QuickOrderParser;
@@ -86,6 +88,52 @@ class QuickOrderCartTest extends CustomerPartNumberKernelTestBase {
     $this->createPartNumber($third_customer, $this->variationBySku('R-1'), 'AB');
     $this->setCurrentUser($third_customer);
     $this->assertSame(['items' => [1 => 'R-1 x 1'], 'errors' => []], $this->prepare('AB,'));
+  }
+
+  /**
+   * Tests that pasted quantities follow the product page's quantity step.
+   *
+   * A site that shows the quantity on the add to cart form with a step of 1
+   * sells whole units: that form refuses 2.5, and so must the quick order.
+   * With the quantity hidden (Commerce's default), the product page offers
+   * no choice and decimals stay allowed.
+   */
+  public function testQuantityFollowsAddToCartStep(): void {
+    $acme = $this->createCustomer();
+    $this->createPartNumber($acme, $this->createVariation('W-100'), 'AB-1');
+    $this->setCurrentUser($acme);
+
+    // Quantity hidden: any quantity the parser accepts.
+    $this->assertSame(['items' => [1 => 'W-100 x 2.5'], 'errors' => []], $this->prepare('AB-1; 2,5'));
+
+    if (!EntityFormMode::load('commerce_order_item.add_to_cart')) {
+      EntityFormMode::create([
+        'id' => 'commerce_order_item.add_to_cart',
+        'targetEntityType' => 'commerce_order_item',
+        'label' => 'Add to cart',
+      ])->save();
+    }
+    $display = EntityFormDisplay::load('commerce_order_item.default.add_to_cart') ?? EntityFormDisplay::create([
+      'targetEntityType' => 'commerce_order_item',
+      'bundle' => 'default',
+      'mode' => 'add_to_cart',
+      'status' => TRUE,
+    ]);
+    $display->setComponent('quantity', ['type' => 'commerce_quantity', 'settings' => ['step' => '1']])->save();
+    $result = $this->prepare("AB-1; 2,5\nAB-1; 3");
+    $this->assertSame([2 => 'W-100 x 3'], $result['items']);
+    $this->assertSame([1], array_keys($result['errors']));
+    $this->assertStringContainsString('steps of 1', $result['errors'][1]);
+
+    // Half units: multiples of the step, starting at the step itself.
+    $display->setComponent('quantity', ['type' => 'commerce_quantity', 'settings' => ['step' => '0.5']])->save();
+    $result = $this->prepare("AB-1; 1,5\nAB-1; 0,25\nAB-1; 1,75");
+    $this->assertSame([1 => 'W-100 x 1.5'], $result['items']);
+    $this->assertSame([2, 3], array_keys($result['errors']));
+
+    // Hidden again: the step no longer applies.
+    $display->removeComponent('quantity')->save();
+    $this->assertSame(['items' => [1 => 'W-100 x 0.25'], 'errors' => []], $this->prepare('AB-1; 0,25'));
   }
 
 }

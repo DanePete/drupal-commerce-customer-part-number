@@ -217,11 +217,20 @@ class MatchingRulesTest extends CustomerPartNumberKernelTestBase {
     // Other numbers of the same customer, and other customers, are fine.
     $this->assertSame('W-300', $this->sku($acme, 'cd-1'));
     $this->assertSame('W-100', $this->sku($northwind, 'AB-1'));
+    // Autocomplete offers neither of the two, since neither can be ordered.
+    $suggest = fn (UserInterface $customer, string $prefix): array => array_map(
+      static fn ($mapping): string => $mapping->getPartNumber(),
+      $this->lookup->matchPrefix($this->ownerOf($customer), $prefix),
+    );
+    $this->assertSame([], $suggest($acme, 'ab'));
+    $this->assertSame(['CD-1'], $suggest($acme, 'c'));
+    $this->assertSame(['ab-1'], $suggest($northwind, 'AB'));
 
     // Renaming one of the two settles it.
     $lower->setPartNumber('ab-1-old')->save();
     $this->assertSame('W-200', $this->sku($acme, 'ab-1'));
     $this->assertSame('W-100', $this->sku($acme, 'AB-1-OLD'));
+    $this->assertSame(['AB-1', 'ab-1-old'], $suggest($acme, 'ab'));
   }
 
   /**
