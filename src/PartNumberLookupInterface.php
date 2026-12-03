@@ -27,7 +27,9 @@ interface PartNumberLookupInterface {
    *   The part number as typed.
    *
    * @return \Drupal\commerce_customer_part_number\Entity\CustomerPartNumberInterface|null
-   *   The mapping, or NULL.
+   *   The mapping, or NULL. Also NULL while two of the owner's part numbers
+   *   mean this one under the matching rules (a conflict the status report
+   *   lists), since either answer could order the wrong product.
    */
   public function findByPartNumber(PartNumberOwner $owner, string $part_number): ?CustomerPartNumberInterface;
 

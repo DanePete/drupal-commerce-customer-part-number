@@ -78,6 +78,11 @@ class CsvTest extends UnitTestCase {
       'plain' => ['AB-100', 'AB-100'],
       'inner trigger' => ['AB=100', 'AB=100'],
       'apostrophe' => ["'quoted", "'quoted"],
+      // A value that itself starts with the protective apostrophe and a
+      // trigger gets one more, or the import would strip the customer's own.
+      'apostrophe before a trigger' => ["'-5", "''-5"],
+      'apostrophes before a trigger' => ["''=1", "'''=1"],
+      'apostrophe alone' => ["'", "'"],
       'empty' => ['', ''],
     ];
   }

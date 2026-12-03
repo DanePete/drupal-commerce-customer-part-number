@@ -273,8 +273,12 @@ class AdminUiTest extends CustomerPartNumberBrowserTestBase {
     $this->assertStringContainsString('1 part number now matches another part number of the same customer. The status report lists it.', $text, $text);
     $this->assertSame('-.', $this->config('commerce_customer_part_number.settings')->get('matching.ignored_characters'));
     \Drupal::entityTypeManager()->getStorage('commerce_customer_part_number')->resetCache();
-    $mapping = \Drupal::service(PartNumberLookupInterface::class)->findByPartNumber($owner, 'AB.100');
-    $this->assertSame('H-200', $mapping?->getVariation()?->getSku());
+    // "AB.100" now means both "AB-100" (H-100) and "AB100" (H-200); it finds
+    // neither until the conflict is settled, rather than ordering H-200 for
+    // a buyer whose H-100 page shows "AB-100".
+    $lookup = \Drupal::service(PartNumberLookupInterface::class);
+    $this->assertNull($lookup->findByPartNumber($owner, 'AB.100'));
+    $this->assertNull($lookup->findByPartNumber($owner, 'AB-100'));
 
     $this->drupalLogin($this->drupalCreateUser(['administer site configuration']));
     $this->drupalGet('/admin/reports/status');

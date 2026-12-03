@@ -73,6 +73,22 @@ class PartNumberCart implements PartNumberCartInterface {
       $number = $line['line'];
       $part_number = $line['part_number'];
       $mapping = $owner ? $this->lookup->findByPartNumber($owner, $part_number) : NULL;
+      // "R1,5" reads as five of R1, but may be the part number "R1,5": when
+      // the whole line names another of the customer's part numbers, guessing
+      // either way could order the wrong product.
+      $whole = $owner && isset($line['unsplit']) ? $this->lookup->findByPartNumber($owner, $line['unsplit']) : NULL;
+      if ($whole && (!$mapping || (int) $whole->id() !== (int) $mapping->id())) {
+        $errors[] = [
+          'line' => $number,
+          'message' => $this->t('"@line" is your part number @part_number, but it also reads as @split with a quantity of @quantity. Write the quantity after it, for example "@part_number; 1".', [
+            '@line' => $line['unsplit'],
+            '@part_number' => $whole->getPartNumber(),
+            '@split' => $part_number,
+            '@quantity' => $line['quantity'],
+          ]),
+        ];
+        continue;
+      }
       if (!$mapping) {
         // The same words whether the part number belongs to nobody or to
         // another customer: nothing here reveals other customers' numbers.

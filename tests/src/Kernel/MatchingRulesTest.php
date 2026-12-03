@@ -140,7 +140,10 @@ class MatchingRulesTest extends CustomerPartNumberKernelTestBase {
 
     // "AB-12" now matches Acme's "AB12": the first keeps its old key.
     $this->assertSame([(int) $dashed->id()], $this->rebuilder->getConflicts());
-    $this->assertSame('W-200', $this->sku($acme, 'AB-12'));
+    // W-100's page still shows "AB-12"; ordering it must not buy W-200, so
+    // neither spelling resolves until the conflict is settled.
+    $this->assertNull($this->sku($acme, 'AB-12'));
+    $this->assertNull($this->sku($acme, 'AB12'));
     $requirements = $this->container->get('module_handler')->invoke('commerce_customer_part_number', 'runtime_requirements');
     $this->assertArrayNotHasKey('commerce_customer_part_number_keys', $requirements);
     $this->assertSame(RequirementSeverity::Warning, $requirements['commerce_customer_part_number_key_conflicts']['severity']);
@@ -185,6 +188,40 @@ class MatchingRulesTest extends CustomerPartNumberKernelTestBase {
     $this->setRule('case_sensitive', FALSE);
     $this->assertTrue($this->rebuilder->rebuildStep());
     $this->assertCount(1, $this->rebuilder->getConflicts());
+  }
+
+  /**
+   * Tests that two numbers merged by new rules order neither product.
+   *
+   * The row that lost the collision keeps its old key, and its product page
+   * still shows its own spelling. Looking that spelling up under the new
+   * rules finds the other row, so pasting the number the page shows would
+   * order a different product. Until staff resolve the conflict, neither
+   * spelling resolves.
+   */
+  public function testConflictingNumbersResolveToNothing(): void {
+    $acme = $this->createCustomer();
+    $northwind = $this->createCustomer();
+    $this->setRule('case_sensitive', TRUE);
+    $this->rebuilder->markCurrent();
+    $lower = $this->createPartNumber($acme, $this->variationBySku('W-100'), 'ab-1');
+    $this->createPartNumber($acme, $this->variationBySku('W-200'), 'AB-1');
+    $this->createPartNumber($acme, $this->variationBySku('W-300'), 'CD-1');
+    $this->createPartNumber($northwind, $this->variationBySku('W-100'), 'ab-1');
+
+    $this->setRule('case_sensitive', FALSE);
+    $this->assertTrue($this->rebuilder->rebuildStep());
+    $this->assertSame([(int) $lower->id()], $this->rebuilder->getConflicts());
+    $this->assertNull($this->sku($acme, 'ab-1'));
+    $this->assertNull($this->sku($acme, 'AB-1'));
+    // Other numbers of the same customer, and other customers, are fine.
+    $this->assertSame('W-300', $this->sku($acme, 'cd-1'));
+    $this->assertSame('W-100', $this->sku($northwind, 'AB-1'));
+
+    // Renaming one of the two settles it.
+    $lower->setPartNumber('ab-1-old')->save();
+    $this->assertSame('W-200', $this->sku($acme, 'ab-1'));
+    $this->assertSame('W-100', $this->sku($acme, 'AB-1-OLD'));
   }
 
   /**

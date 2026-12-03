@@ -228,6 +228,22 @@ class CurrentCustomerPartNumber extends FilterPluginBase {
         // PostgreSQL uses ILIKE); ask the driver, as the query builder does.
         $like = $this->connection->mapConditionOperator('LIKE') ?? [];
         $snippet .= ' AND [ccpn].[part_number_normalized] ' . ($like['operator'] ?? 'LIKE') . ' ' . $match . ($like['postfix'] ?? '');
+        // That LIKE ignores case on SQLite and PostgreSQL, while the keys
+        // keep it when the matching rules make case significant. REPLACE()
+        // is exact on every database: the key must occur in the stored key
+        // as typed, and for "starts" right after a leading marker character
+        // that no key contains.
+        $column = '[ccpn].[part_number_normalized]';
+        $exact = $this->placeholder();
+        $args[$exact] = $key;
+        if ($operator === 'starts') {
+          [$m1, $m2, $m3] = [$this->placeholder(), $this->placeholder(), $this->placeholder()];
+          $args += [$m1 => "\x01", $m2 => "\x01", $m3 => "\x01"];
+          $snippet .= " AND REPLACE(CONCAT($m1, $column), CONCAT($m2, $exact), '') <> CONCAT($m3, $column)";
+        }
+        else {
+          $snippet .= " AND REPLACE($column, $exact, '') <> $column";
+        }
       }
       $args[$match] = match ($operator) {
         '=' => $key,

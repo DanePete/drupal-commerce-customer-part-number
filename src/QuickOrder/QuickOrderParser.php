@@ -30,9 +30,12 @@ class QuickOrderParser {
    * @param int $max_lines
    *   The most non-empty lines accepted.
    *
-   * @return array{lines: list<array{line: int, part_number: string, quantity: string}>, errors: list<array{line: int, message: \Drupal\Core\StringTranslation\TranslatableMarkup}>}
+   * @return array{lines: list<array{line: int, part_number: string, quantity: string, unsplit?: string}>, errors: list<array{line: int, message: \Drupal\Core\StringTranslation\TranslatableMarkup}>}
    *   Parsed lines and errors, both with 1-based line numbers (0 for an
    *   error about the whole text). Messages do not repeat the line number.
+   *   A line split at a comma or semicolon also has "unsplit", the whole
+   *   line, since part numbers can contain those characters: "R1,5" is part
+   *   number "R1" with quantity 5, unless "R1,5" is itself a part number.
    */
   public function parse(string $text, int $max_lines): array {
     $lines = [];
@@ -62,6 +65,7 @@ class QuickOrderParser {
 
       $part_number = $raw;
       $quantity = '1';
+      $split = FALSE;
       // A tab wins over semicolons, and a semicolon over commas: a
       // spreadsheet paste can then carry part numbers that contain commas
       // ("AB,12<tab>3"), and "AB-1; 2,5" orders two and a half where the
@@ -77,6 +81,8 @@ class QuickOrderParser {
         if ($quantity === '') {
           $quantity = '1';
         }
+        // A tab never occurs inside a part number; a comma or semicolon may.
+        $split = $separator !== '\t';
       }
       if ($part_number === '') {
         $errors[] = [
@@ -93,11 +99,15 @@ class QuickOrderParser {
         ];
         continue;
       }
-      $lines[] = [
+      $line = [
         'line' => $line_number,
         'part_number' => $part_number,
         'quantity' => $normalized_quantity,
       ];
+      if ($split) {
+        $line['unsplit'] = $raw;
+      }
+      $lines[] = $line;
     }
     return ['lines' => $lines, 'errors' => $errors];
   }

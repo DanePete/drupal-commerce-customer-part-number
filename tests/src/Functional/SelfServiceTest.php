@@ -108,6 +108,43 @@ class SelfServiceTest extends CustomerPartNumberBrowserTestBase {
   }
 
   /**
+   * Tests a customer on the entity's own add, edit and delete pages.
+   *
+   * Customers who manage their own part numbers may use these pages (a
+   * site's View can link to them), but the staff list they used to return
+   * to answers "Access denied"; they return to their own list instead.
+   */
+  public function testEntityPagesReturnToOwnList(): void {
+    $this->createProduct('Hinge', ['H-100', 'H-200']);
+    $acme = $this->createCustomer();
+    $mine = $this->createPartNumber($acme, 'H-100', 'AB-100');
+    $own_list = '/user/' . $acme->id() . '/part-numbers';
+    $this->drupalLogin($acme);
+
+    $this->drupalGet('/admin/commerce/customer-part-numbers/add');
+    $this->submitForm([
+      'part_number[0][value]' => 'AB-200',
+      'variation[0][target_id]' => 'Hinge H-200 (' . $this->variation('H-200')->id() . ')',
+    ], 'Save');
+    $this->assertSession()->statusCodeEquals(200);
+    $this->assertSession()->addressEquals($own_list);
+    $this->assertSession()->elementTextContains('css', 'table', 'AB-200');
+    $this->assertSame('user:' . $acme->id(), $this->loadPartNumber('AB-200')->getPartNumberOwner()->key());
+
+    $this->drupalGet('/admin/commerce/customer-part-numbers/' . $mine->id() . '/edit');
+    $this->submitForm(['part_number[0][value]' => 'AB-100-B'], 'Save');
+    $this->assertSession()->statusCodeEquals(200);
+    $this->assertSession()->addressEquals($own_list);
+
+    $this->drupalGet('/admin/commerce/customer-part-numbers/' . $mine->id() . '/delete');
+    $this->assertStringEndsWith($own_list, $this->getSession()->getPage()->findLink('Cancel')->getAttribute('href'));
+    $this->submitForm([], 'Delete');
+    $this->assertSession()->statusCodeEquals(200);
+    $this->assertSession()->addressEquals($own_list);
+    $this->assertSession()->elementTextNotContains('css', 'table', 'AB-100-B');
+  }
+
+  /**
    * Tests a customer's own import and export.
    */
   public function testOwnImportAndExport(): void {

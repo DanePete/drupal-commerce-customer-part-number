@@ -218,6 +218,45 @@ class IsolationTest extends CustomerPartNumberKernelTestBase {
   }
 
   /**
+   * Tests that the filter keeps letter case apart when the rules do.
+   *
+   * SQLite's LIKE and PostgreSQL's ILIKE ignore case, MySQL's binary column
+   * does not; the result must be the same on all of them.
+   */
+  public function testVariationFilterHonorsCase(): void {
+    $this->config('commerce_customer_part_number.settings')->set('matching.case_sensitive', TRUE)->save();
+    $this->container->get('commerce_customer_part_number.key_rebuilder')->markCurrent();
+    $acme = $this->createCustomer(['view own commerce_customer_part_number']);
+    $this->createPartNumber($acme, $this->createVariation('W-100'), 'ab-1');
+    $this->createPartNumber($acme, $this->createVariation('W-200'), 'AB-2');
+    $this->createPartNumber($acme, $this->createVariation('W-300'), 'x_ab%1');
+    $this->setCurrentUser($acme);
+
+    $run = function (string $operator, string $value): array {
+      $view = Views::getView('test_cpn_variations');
+      $view->setDisplay('default');
+      $view->setHandlerOption('default', 'filter', 'commerce_customer_part_number_current', 'operator', $operator);
+      $view->setHandlerOption('default', 'filter', 'commerce_customer_part_number_current', 'value', $value);
+      $view->preview();
+      $sku_list = [];
+      foreach ($view->result as $row) {
+        $this->assertInstanceOf(ProductVariationInterface::class, $row->_entity);
+        $sku_list[] = $row->_entity->getSku();
+      }
+      return $sku_list;
+    };
+    $this->assertSame(['W-100'], $run('starts', 'ab'));
+    $this->assertSame(['W-200'], $run('starts', 'AB'));
+    $this->assertSame(['W-100', 'W-300'], $run('contains', 'ab'));
+    $this->assertSame(['W-200'], $run('contains', 'B-2'));
+    $this->assertSame([], $run('contains', 'b-2'));
+    // Wildcards stay literal, and a prefix is only a prefix.
+    $this->assertSame(['W-300'], $run('starts', 'x_ab%'));
+    $this->assertSame(['W-300'], $run('contains', '_ab%'));
+    $this->assertSame([], $run('starts', 'ab%'));
+  }
+
+  /**
    * Tests the cacheability the Views handlers declare.
    */
   public function testViewsCacheMetadata(): void {

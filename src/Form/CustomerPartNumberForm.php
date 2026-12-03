@@ -291,11 +291,18 @@ class CustomerPartNumberForm extends ContentEntityForm {
   /**
    * Gets the list to return to.
    *
+   * A customer may reach the entity's own add and edit pages too (a site's
+   * View can link to them), but not the staff list behind them, so a
+   * customer always goes back to their own list.
+   *
    * @return \Drupal\Core\Url
    *   The self-service list or the admin collection.
    */
   protected function getListUrl(): Url {
     $user = $this->getRouteUser();
+    if (!$user && !$this->currentUser()->hasPermission('administer commerce_customer_part_number')) {
+      return Url::fromRoute('commerce_customer_part_number.user_list', ['user' => $this->currentUser()->id()]);
+    }
     return $user
       ? Url::fromRoute('commerce_customer_part_number.user_list', ['user' => $user->id()])
       : Url::fromRoute('entity.commerce_customer_part_number.collection');

@@ -29,13 +29,16 @@ class QuickOrderParserTest extends UnitTestCase {
     $parsed = (new QuickOrderParser())->parse($text, 100);
     $this->assertSame([], $parsed['errors']);
     $this->assertSame([
-      ['line' => 1, 'part_number' => 'AB-100', 'quantity' => '2'],
-      ['line' => 2, 'part_number' => 'AB-200', 'quantity' => '3'],
+      // A comma or semicolon can be part of a part number, so the whole line
+      // goes along for the cart to check (see PartNumberCart::prepare()).
+      ['line' => 1, 'part_number' => 'AB-100', 'quantity' => '2', 'unsplit' => 'AB-100, 2'],
+      ['line' => 2, 'part_number' => 'AB-200', 'quantity' => '3', 'unsplit' => 'AB-200;3'],
+      // A tab cannot be, so a spreadsheet's two columns are never ambiguous.
       ['line' => 5, 'part_number' => 'AB 300', 'quantity' => '4'],
       ['line' => 6, 'part_number' => 'AB-400', 'quantity' => '1'],
-      ['line' => 7, 'part_number' => 'AB-500', 'quantity' => '1'],
+      ['line' => 7, 'part_number' => 'AB-500', 'quantity' => '1', 'unsplit' => 'AB-500,'],
       // The last separator splits off the quantity.
-      ['line' => 8, 'part_number' => 'AB, 600', 'quantity' => '7'],
+      ['line' => 8, 'part_number' => 'AB, 600', 'quantity' => '7', 'unsplit' => 'AB, 600, 7'],
     ], $parsed['lines']);
   }
 
@@ -46,7 +49,7 @@ class QuickOrderParserTest extends UnitTestCase {
     $parsed = (new QuickOrderParser())->parse("AB,12;X\t3\nCD, 4", 10);
     $this->assertSame([
       ['line' => 1, 'part_number' => 'AB,12;X', 'quantity' => '3'],
-      ['line' => 2, 'part_number' => 'CD', 'quantity' => '4'],
+      ['line' => 2, 'part_number' => 'CD', 'quantity' => '4', 'unsplit' => 'CD, 4'],
     ], $parsed['lines']);
   }
 
@@ -57,8 +60,8 @@ class QuickOrderParserTest extends UnitTestCase {
     $parsed = (new QuickOrderParser())->parse("AB-1; 2,5\nAB,12;3\nCD-1\t1,25", 10);
     $this->assertSame([], $parsed['errors']);
     $this->assertSame([
-      ['line' => 1, 'part_number' => 'AB-1', 'quantity' => '2.5'],
-      ['line' => 2, 'part_number' => 'AB,12', 'quantity' => '3'],
+      ['line' => 1, 'part_number' => 'AB-1', 'quantity' => '2.5', 'unsplit' => 'AB-1; 2,5'],
+      ['line' => 2, 'part_number' => 'AB,12', 'quantity' => '3', 'unsplit' => 'AB,12;3'],
       ['line' => 3, 'part_number' => 'CD-1', 'quantity' => '1.25'],
     ], $parsed['lines']);
   }
@@ -83,7 +86,7 @@ class QuickOrderParserTest extends UnitTestCase {
     $this->assertSame('"@quantity" is not a valid quantity.', $parsed['errors'][1]['message']->getUntranslatedString());
     $this->assertSame(['@quantity' => 'two'], $parsed['errors'][1]['message']->getArguments());
     // "AB-7, 1,5" is read as part "AB-7, 1" and quantity 5.
-    $this->assertSame([['line' => 8, 'part_number' => 'AB-7, 1', 'quantity' => '5']], $parsed['lines']);
+    $this->assertSame([['line' => 8, 'part_number' => 'AB-7, 1', 'quantity' => '5', 'unsplit' => 'AB-7, 1,5']], $parsed['lines']);
 
     $parsed = $parser->parse("A\nB\nC", 2);
     $this->assertCount(2, $parsed['lines']);

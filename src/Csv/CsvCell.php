@@ -34,10 +34,7 @@ final class CsvCell {
    *   The value, prefixed with an apostrophe if it could run as a formula.
    */
   public static function escape(string $value): string {
-    if ($value !== '' && in_array($value[0], self::TRIGGERS, TRUE)) {
-      return "'" . $value;
-    }
-    return $value;
+    return self::runsAsFormula($value) ? "'" . $value : $value;
   }
 
   /**
@@ -51,10 +48,29 @@ final class CsvCell {
    *   apostrophe is kept unless it precedes a formula trigger.
    */
   public static function unescape(string $value): string {
-    if (strlen($value) > 1 && $value[0] === "'" && in_array($value[1], self::TRIGGERS, TRUE)) {
+    if (strlen($value) > 1 && $value[0] === "'" && self::runsAsFormula(substr($value, 1))) {
       return substr($value, 1);
     }
     return $value;
+  }
+
+  /**
+   * Checks whether a value needs the protective apostrophe.
+   *
+   * A value that already starts with apostrophes before a trigger ("'-5")
+   * needs one more, so that unescape() removes only the added one and the
+   * value comes back as it was.
+   *
+   * @param string $value
+   *   The value.
+   *
+   * @return bool
+   *   TRUE when the value, after any leading apostrophes, starts with a
+   *   trigger.
+   */
+  private static function runsAsFormula(string $value): bool {
+    $rest = ltrim($value, "'");
+    return $rest !== '' && in_array($rest[0], self::TRIGGERS, TRUE);
   }
 
 }

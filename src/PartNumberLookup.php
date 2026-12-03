@@ -8,6 +8,7 @@ use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\Query\QueryInterface;
+use Drupal\Core\State\StateInterface;
 use Drupal\commerce_customer_part_number\Entity\CustomerPartNumberInterface;
 use Drupal\commerce_customer_part_number\Owner\PartNumberOwner;
 
@@ -28,11 +29,14 @@ class PartNumberLookup implements PartNumberLookupInterface {
    *   The normalizer.
    * @param \Drupal\Core\Database\Connection $database
    *   The database, for the prefix search.
+   * @param \Drupal\Core\State\StateInterface $state
+   *   The state, where the key rebuilder lists conflicting part numbers.
    */
   public function __construct(
     protected EntityTypeManagerInterface $entityTypeManager,
     protected PartNumberNormalizerInterface $normalizer,
     protected Connection $database,
+    protected StateInterface $state,
   ) {}
 
   /**
@@ -47,7 +51,48 @@ class PartNumberLookup implements PartNumberLookupInterface {
       ->condition('part_number_normalized', $key)
       ->range(0, 1)
       ->execute();
-    return $ids ? $this->loadOne((int) reset($ids)) : NULL;
+    if (!$ids || $this->isContested($owner, $key)) {
+      return NULL;
+    }
+    return $this->loadOne((int) reset($ids));
+  }
+
+  /**
+   * Checks whether another of the owner's part numbers also means a key.
+   *
+   * When new matching rules make two of an owner's part numbers the same,
+   * the key rebuilder leaves the second with its old key and lists it as a
+   * conflict. Its product page still shows its own spelling, and that
+   * spelling now finds the other row: answering would order a product
+   * other than the one the page shows. Until staff change one of the two,
+   * the key finds nothing.
+   *
+   * @param \Drupal\commerce_customer_part_number\Owner\PartNumberOwner $owner
+   *   The owner.
+   * @param string $key
+   *   The normalized part number.
+   *
+   * @return bool
+   *   TRUE when a conflicting part number of the owner has this key under
+   *   the current rules.
+   */
+  protected function isContested(PartNumberOwner $owner, string $key): bool {
+    $conflicts = $this->state->get(KeyRebuilder::STATE_CONFLICTS, []);
+    if (!is_array($conflicts) || !$conflicts) {
+      return FALSE;
+    }
+    $rows = $this->database->select('commerce_customer_part_number', 'cpn')
+      ->fields('cpn', ['part_number', 'part_number_normalized'])
+      ->condition('cpn.id', array_map('intval', $conflicts), 'IN')
+      ->condition('cpn.owner_type', $owner->entityTypeId)
+      ->condition('cpn.owner_id', $owner->id)
+      ->execute();
+    foreach ($rows as $row) {
+      if ((string) $row->part_number_normalized !== $key && $this->normalizer->normalize((string) $row->part_number) === $key) {
+        return TRUE;
+      }
+    }
+    return FALSE;
   }
 
   /**
